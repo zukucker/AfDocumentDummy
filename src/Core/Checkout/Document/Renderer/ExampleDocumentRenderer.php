@@ -59,6 +59,7 @@ class ExampleDocumentRenderer extends AbstractDocumentRenderer
 
         $criteria = new Criteria($ids);
         $criteria->addAssociation("language");
+        $criteria->addAssociation("language.locale");
         $criteria->addAssociation("lineItems");
 
         $orders = $this->orderRepository->search($criteria, $context)->getEntities();
@@ -109,7 +110,7 @@ class ExampleDocumentRenderer extends AbstractDocumentRenderer
                     $context,
                     $order->getSalesChannelId(),
                     $order->getLanguageId(),
-                    "de-DE"
+                    $locale->getCode()
                 );
 
                 $doc = new RenderedDocument(
