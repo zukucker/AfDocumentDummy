@@ -1,0 +1,27 @@
+{
+    "name": "af-document-dummy/af-document-dummy",
+    "description": "Document Dummy",
+    "type": "shopware-platform-plugin",
+    "version": "1.0.1",
+    "license": "MIT",
+    "require": {
+        "shopware/core": "6.5.*"
+    },
+    "extra": {
+        "shopware-plugin-class": "AfDocumentDummy\\AfDocumentDummy",
+        "label": {
+            "de-DE": "Document Dummy",
+            "en-GB": "Document Dummy"
+        }
+    },
+    "autoload": {
+        "psr-4": {
+            "AfDocumentDummy\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "AfDocumentDummy\\Tests\\": "tests/"
+        }
+    }
+}
