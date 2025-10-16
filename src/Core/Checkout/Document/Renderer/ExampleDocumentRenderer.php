@@ -8,15 +8,14 @@ use Shopware\Core\Checkout\Document\Renderer\DocumentRendererConfig;
 use Shopware\Core\Checkout\Document\Renderer\RenderedDocument;
 use Shopware\Core\Checkout\Document\Renderer\RendererResult;
 use Shopware\Core\Checkout\Document\Service\DocumentConfigLoader;
+use Shopware\Core\Checkout\Document\Service\DocumentFileRendererRegistry;
 use Shopware\Core\Checkout\Document\Struct\DocumentGenerateOperation;
-use Shopware\Core\Checkout\Document\Twig\DocumentTemplateRenderer;
 use Shopware\Core\Checkout\Order\OrderEntity;
 use Shopware\Core\Defaults;
 use Shopware\Core\Framework\Context;
 use Shopware\Core\Framework\DataAbstractionLayer\EntityRepository;
 use Shopware\Core\Framework\DataAbstractionLayer\Search\Criteria;
 use Shopware\Core\Framework\Plugin\Exception\DecorationPatternException;
-use Shopware\Core\System\Locale\LocaleEntity;
 use Shopware\Core\System\NumberRange\ValueGenerator\NumberRangeValueGeneratorInterface;
 
 class ExampleDocumentRenderer extends AbstractDocumentRenderer
@@ -31,9 +30,8 @@ class ExampleDocumentRenderer extends AbstractDocumentRenderer
     public function __construct(
         private readonly EntityRepository $orderRepository,
         private readonly DocumentConfigLoader $documentConfigLoader,
-        private readonly DocumentTemplateRenderer $documentTemplateRenderer,
         private readonly NumberRangeValueGeneratorInterface $numberRangeValueGenerator,
-        private readonly string $rootDir,
+        private readonly DocumentFileRendererRegistry $fileRendererRegistry,
     ) {
     }
 
@@ -55,11 +53,10 @@ class ExampleDocumentRenderer extends AbstractDocumentRenderer
 
         $result = new RendererResult();
 
-        $template = self::DEFAULT_TEMPLATE;
-
         $criteria = new Criteria($ids);
-        $criteria->addAssociation("language");
-        $criteria->addAssociation("lineItems");
+        $criteria->addAssociation('language');
+        $criteria->addAssociation('language.locale');
+        $criteria->addAssociation('lineItems');
 
         $orders = $this->orderRepository->search($criteria, $context)->getEntities();
         foreach ($orders as $order) {
@@ -89,36 +86,32 @@ class ExampleDocumentRenderer extends AbstractDocumentRenderer
 
                 // The document that uploaded by manual
                 if ($operation->isStatic()) {
-                    $doc = new RenderedDocument('', $number, $config->buildName(), $operation->getFileType(), $config->jsonSerialize());
+                    $doc = new RenderedDocument($number, $config->buildName(), $operation->getFileType(), $config->jsonSerialize());
                     $result->addSuccess($orderId, $doc);
 
                     continue;
                 }
 
-                /** @var LocaleEntity $locale */
-                $locale = $order->getLanguage()->getLocale();
-
-                $html = $this->documentTemplateRenderer->render(
-                    $template,
-                    [
-                        'order' => $order,
-                        'config' => $config,
-                        'rootDir' => $this->rootDir,
-                        'context' => $context,
-                    ],
-                    $context,
-                    $order->getSalesChannelId(),
-                    $order->getLanguageId(),
-                    "de-DE"
-                );
-
                 $doc = new RenderedDocument(
-                    $html,
                     $number,
                     $config->buildName(),
                     $operation->getFileType(),
                     $config->jsonSerialize(),
                 );
+
+                // Utilize the DocumentFileRendererRegistry to generate the content, e.g. PDF or HTML
+                // This is the recommended approach
+                $doc->setTemplate(self::DEFAULT_TEMPLATE);
+                $doc->setOrder($order);
+                $doc->setContext($context);
+                $content = $this->fileRendererRegistry->render($doc);
+                $doc->setContent($content);
+
+                // Alternatively you can manually set the content here, e.g. to some XML or CSV content
+                // $content = '<?xml ...>...';
+                // or
+                // $content = 'Id;Name;...';
+                // $doc->setContent($content);
 
                 $result->addSuccess($orderId, $doc);
             } catch (\Throwable $exception) {

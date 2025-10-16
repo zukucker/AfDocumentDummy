@@ -8,8 +8,8 @@
             <service id="AfDocumentDummy\Core\Checkout\Document\Renderer\ExampleDocumentRenderer">
                 <argument type="service" id="order.repository"/>
                 <argument type="service" id="Shopware\Core\Checkout\Document\Service\DocumentConfigLoader"/>
-                <argument type="service" id="Shopware\Core\Checkout\Document\Twig\DocumentTemplateRenderer"/>
                 <argument type="service" id="Shopware\Core\System\NumberRange\ValueGenerator\NumberRangeValueGeneratorInterface"/>
+                <argument type="service" id="Shopware\Core\Checkout\Document\Service\DocumentFileRendererRegistry"/>
                 <argument>%kernel.project_dir%</argument>
                 <!--<argument type="tagged_iterator" tag="document.renderer"/>-->
                 <tag name="document.renderer" key="pdf"/>
